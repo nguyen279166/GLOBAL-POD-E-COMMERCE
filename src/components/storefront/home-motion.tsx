@@ -15,10 +15,6 @@ export function HomeMotion({ children }: { children: ReactNode }) {
     const motion = gsap.matchMedia();
 
     motion.add("(prefers-reduced-motion: no-preference)", () => {
-      gsap.timeline({ defaults: { ease: "power2.out", clearProps: "transform,opacity" } })
-        .from("[data-hero-intro]", { y: 20, opacity: 0.35, duration: 0.7, stagger: 0.09 })
-        .from("[data-hero-art]", { y: 26, scale: 0.95, opacity: 0.35, duration: 0.95 }, 0.1);
-
       const frames = scope.current?.querySelectorAll<HTMLElement>("[data-collection-image]") ?? [];
       for (const [index, frame] of Array.from(frames).entries()) {
         gsap.from(frame, {
