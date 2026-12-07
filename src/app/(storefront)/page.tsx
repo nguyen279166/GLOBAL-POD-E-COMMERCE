@@ -3,45 +3,40 @@ import Link from "next/link";
 import { ArrowDownRight } from "lucide-react";
 import { HomeMotion } from "@/components/storefront/home-motion";
 import { ProductCard } from "@/components/storefront/product-card";
-import { Button } from "@/components/ui/button";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { toCents } from "@/lib/pricing";
-
-const container = "mx-auto w-full max-w-7xl px-6";
-const guarantees = ["100% Cotton", "Printed in USA/EU", "30-Day Quality Guarantee"];
+import { productEditorial } from "@/lib/product-editorial";
+import { prioritizeBackCover } from "@/lib/product-mockups";
 
 export default async function Home() {
   // Provider storefronts list the synced catalog, not seeded placeholder listings.
   const sellable = { inStock: true, ...(env().COMMERCE_MODE === "provider" ? { sku: { startsWith: "PRINTIFY-" } } : {}) };
-  const products = await db().product.findMany({ where: { isActive: true, variants: { some: sellable } }, orderBy: { createdAt: "asc" }, include: { variants: { where: sellable, orderBy: { priceUsd: "asc" }, take: 1 } } });
+  const products = await db().product.findMany({ where: { isActive: true, variants: { some: sellable } }, orderBy: { createdAt: "asc" }, include: { variants: { where: sellable, orderBy: { priceUsd: "asc" }, select: { color: true, inStock: true, priceUsd: true, providerVariantId: true } } } });
   return <HomeMotion>
-    <section className="relative isolate overflow-hidden bg-[#e9dfcc] bg-[radial-gradient(ellipse_at_top_left,#f7f0e2,transparent_68%),linear-gradient(135deg,#eee5d5,#d8c8ad)]">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[url('/brand/paper-grain.svg')] mix-blend-multiply opacity-60" />
-      <div className={`${container} grid items-center gap-9 pt-14 pb-9 md:grid-cols-[1.05fr_1fr] md:gap-8 md:py-14 lg:gap-14 lg:py-16`}>
-        <div className="md:py-6">
-          <p data-hero-intro className="flex items-center gap-3 text-[0.6875rem] font-semibold uppercase tracking-[0.22em] text-[#514d41]"><span aria-hidden="true" className="h-px w-8 bg-current" />The Dev Collection · Drop 001</p>
-          <h1 data-hero-intro className="mt-5 max-w-[13ch] text-[clamp(2.625rem,6.8vw,5rem)] leading-[0.99] font-bold tracking-[-0.058em] text-[#1e2119]">Everyday tees for people who ship.</h1>
-          <p data-hero-intro className="mt-5 max-w-sm text-base leading-relaxed text-[#4e4b40] md:mt-6 md:text-lg">Quiet graphics and nothing extra. Printed to order.</p>
-          <div data-hero-intro className="mt-7 md:mt-9">
-            <Button asChild size="lg" className="h-12 gap-3 rounded-[0.375rem] bg-[#23261c] px-6 text-sm font-medium text-white hover:bg-[#383d2f]"><Link href="#collection">Shop the collection <ArrowDownRight aria-hidden="true" /></Link></Button>
-          </div>
+    <section className="relative isolate flex min-h-[28rem] w-full overflow-hidden bg-neutral-950 text-white md:aspect-video md:max-h-[42rem]">
+      <Image src="/products/printify/no-deploys/6.webp" alt="" fill priority sizes="100vw" className="scale-[1.01] object-cover object-[54%_10%] blur-[1px] md:object-[center_10%]" />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(0deg,rgba(0,0,0,.92),rgba(0,0,0,.76)_31%,rgba(0,0,0,.16)_63%,transparent)] md:bg-[linear-gradient(90deg,rgba(0,0,0,.85),rgba(0,0,0,.72)_28%,rgba(0,0,0,.18)_63%,rgba(0,0,0,.04))]" />
+      <div className="shell relative flex min-h-full items-end pt-56 pb-6 md:items-center md:py-12">
+        <div className="w-full md:max-w-[42%]">
+          <p className="eyebrow text-neutral-200">DROP 001 / THE DEV COLLECTION</p>
+          <h1 className="mt-3 max-w-[13ch] text-[clamp(2.5rem,4.4vw,4.25rem)] leading-[1.02] font-semibold tracking-[-0.055em] text-balance">Made for people who ship.</h1>
+          <p className="mt-3 max-w-[29ch] text-sm leading-relaxed text-neutral-100 sm:text-base">Graphic tees and hoodies for life between deploys.</p>
+          <Link href="#collection" className="mt-3 inline-flex min-h-11 items-center gap-3 text-sm font-semibold underline decoration-white/60 underline-offset-5 hover:decoration-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white md:mt-5">Shop Drop 001 <ArrowDownRight aria-hidden="true" className="size-4" /></Link>
         </div>
-        <figure data-hero-art className="relative aspect-square overflow-hidden rounded-xl bg-[#b2a48b] shadow-sm">
-          <Image src="/brand/hero-drop-001.webp" alt="Back view of a person wearing the black _STACKWEAR Drop 001 ‘I Test in Production’ graphic tee" fill priority sizes="(min-width: 1280px) 580px, (min-width: 768px) 46vw, calc(100vw - 3rem)" className="object-cover" />
-        </figure>
       </div>
     </section>
-    <section aria-label="Store guarantees" className="border-y border-[#ddd5c6] bg-[#f7f3eb]">
-      <ul className={`${container} flex flex-col gap-2 py-5 text-sm text-neutral-700 sm:flex-row sm:justify-between`}>{guarantees.map((label) => <li key={label}>{label}</li>)}</ul>
-    </section>
-    <section id="collection" className={`${container} scroll-mt-6 py-20 md:py-28`}>
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-        <h2 className="text-3xl font-bold tracking-tight text-neutral-950 md:text-4xl">Developer tees</h2>
-        <p className="text-sm text-neutral-600">Printed to order. Designed to wear on repeat.</p>
+    <section id="collection" aria-labelledby="collection-title" className="shell scroll-mt-6 pt-9 pb-16 md:pt-12 md:pb-24">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+        <h2 id="collection-title" className="text-3xl font-semibold tracking-tight text-neutral-950 md:text-4xl">The Dev Collection</h2>
+        <p className="text-sm text-neutral-600">Printed to order</p>
       </div>
-      <div className="mt-12 grid gap-x-8 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">{products.map((product) => <ProductCard key={product.id} slug={product.slug} title={product.title} image={product.images[0]} price={toCents(product.variants[0].priceUsd)} material={product.variants[0].sku.startsWith("PRINTIFY-") ? "Printed to order" : "100% Heavyweight Cotton"} />)}</div>
-      {!products.length && <p className="mt-4 text-sm text-neutral-600">No tees are available yet.</p>}
+      <div className="mt-5 grid gap-x-6 gap-y-9 sm:grid-cols-2 lg:grid-cols-3 lg:gap-x-8">{products.map((product) => {
+        const editorial = Object.hasOwn(productEditorial, product.slug) ? productEditorial[product.slug] : undefined;
+        const [cover] = prioritizeBackCover(product.images, product.variants, editorial?.coverColor);
+        return <ProductCard key={product.id} slug={product.slug} title={editorial?.name ?? product.title} image={cover} price={toCents(product.variants[0].priceUsd)} label={editorial?.type ?? "Printed to order"} />;
+      })}</div>
+      {!products.length && <p className="mt-4 text-sm text-neutral-600">No products are available yet.</p>}
     </section>
   </HomeMotion>;
 }

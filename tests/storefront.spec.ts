@@ -16,9 +16,16 @@ test("mobile storefront: variant price, size chart, persisted cart, shipping tie
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Developer tees" })).toBeVisible();
+  await page.getByRole("link", { name: "Shop Drop 001" }).click();
+  await expect(page).toHaveURL(/#collection$/);
+  await expect(page.getByRole("heading", { name: "The Dev Collection" })).toBeInViewport();
   await expect(page.getByRole("heading", { level: 3 })).toHaveCount(3);
   await page.getByRole("link", { name: /Works on My Machine/ }).click();
+  const details = page.locator("details").filter({ has: page.locator("summary", { hasText: "Details & Fit" }) });
+  await expect(details.locator("p")).toBeHidden();
+  await details.locator("summary").click();
+  await expect(details.locator("p")).toBeVisible();
+  await details.locator("summary").click();
   await page.getByRole("button", { name: "Size chart" }).click();
   await expect(page.getByRole("dialog", { name: "Size chart" })).toBeVisible();
   await page.getByRole("button", { name: "Close size chart" }).click();
