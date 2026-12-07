@@ -27,13 +27,8 @@ export default async function Home() {
             <Button asChild size="lg" className="h-12 gap-3 rounded-[0.375rem] bg-[#23261c] px-6 text-sm font-medium text-white hover:bg-[#383d2f]"><Link href="#collection">Shop the collection <ArrowDownRight aria-hidden="true" /></Link></Button>
           </div>
         </div>
-        <figure className="relative isolate aspect-[4/3] overflow-hidden rounded-md border border-[#6f624a]/20 bg-[#b2a48b] bg-[radial-gradient(ellipse_at_34%_16%,#dfd3ba_0%,#b6a78b_55%,#8c7c60_100%)] md:aspect-[1.15]">
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[url('/brand/paper-grain.svg')] mix-blend-multiply" />
-          <div aria-hidden="true" className="pointer-events-none absolute inset-x-[7%] top-[11%] h-[76%] rounded-full border border-[#fbf0d8]/35" />
-          <div data-hero-art className="absolute inset-x-[3%] top-0 bottom-[3%]">
-            <Image src="/brand/drop-001-tee.svg" alt="Black Works on My Machine graphic tee" fill priority sizes="(min-width: 1280px) 560px, (min-width: 768px) 48vw, 100vw" className="object-contain drop-shadow-[10px_14px_11px_rgba(36,29,18,0.36)]" />
-          </div>
-          <figcaption className="absolute inset-x-3 bottom-3 flex justify-between gap-2 border-t border-[#352e22]/25 pt-2 text-[0.625rem] font-semibold uppercase tracking-[0.13em] text-[#272319] sm:inset-x-5 sm:bottom-5">The graphic tee <span>Drop No. 001</span></figcaption>
+        <figure data-hero-art className="relative aspect-square overflow-hidden rounded-xl bg-[#b2a48b] shadow-sm">
+          <Image src="/brand/hero-drop-001.webp" alt="Back view of a person wearing the black _STACKWEAR Drop 001 ‘I Test in Production’ graphic tee" fill priority sizes="(min-width: 1280px) 580px, (min-width: 768px) 46vw, calc(100vw - 3rem)" className="object-cover" />
         </figure>
       </div>
     </section>
