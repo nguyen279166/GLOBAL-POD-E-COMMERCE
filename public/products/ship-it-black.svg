@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 560">
+  <path fill="#efeee9" d="M0 0h560v560H0z"/>
+  <path d="m226 105-64 23-87 77 62 72 45-32-6 204q104 15 208 0l-6-204 45 32 62-72-87-77-64-23q-54 26-108 0Z" fill="#191919" stroke="#111" stroke-width="2"/>
+  <path d="M226 105q7 45 54 45t54-45M182 245l5-69m191 69-5-69M183 435q97 14 194 0" fill="none" stroke="#414141" stroke-width="2"/>
+  <path d="m265 244 10 10 21-24" fill="none" stroke="#d9f99d" stroke-width="4"/>
+  <text x="280" y="293" fill="#fff" font-size="25" text-anchor="middle" font-weight="bold" font-family="monospace">SHIP IT.</text>
+</svg>

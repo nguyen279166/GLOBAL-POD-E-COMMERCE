@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 570">
+  <defs>
+    <linearGradient id="fabric" x2=".84" y2="1">
+      <stop stop-color="#393933"/>
+      <stop offset=".45" stop-color="#21221f"/>
+      <stop offset="1" stop-color="#131411"/>
+    </linearGradient>
+    <linearGradient id="fold" gradientUnits="userSpaceOnUse" x1="165" x2="237" y1="0" y2="0">
+      <stop stop-color="#080907" stop-opacity=".42"/>
+      <stop offset="1" stop-color="#363733" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="knit" width="4" height="4" patternUnits="userSpaceOnUse">
+      <path d="M1 0v4m2-4v4" stroke="#bdbcb2" stroke-opacity=".13" stroke-width=".55"/>
+      <path d="M0 1.5h4m-4 2h4" stroke="#090b08" stroke-opacity=".34" stroke-width=".55"/>
+    </pattern>
+    <path id="body" d="M248 88c-24 9-48 14-73 25-14 6-27 14-39 25L59 210a5 5 0 0 0 0 7l66 73a5 5 0 0 0 6 1l49-34-5 208a7 7 0 0 0 6 7q126 14 256-1a7 7 0 0 0 6-7l-4-207 50 34a5 5 0 0 0 6-1l66-74a5 5 0 0 0 0-7l-77-72c-12-11-25-19-39-25-25-11-50-17-74-24-14 8-34 13-61 13s-47-5-62-13Z"/>
+  </defs>
+  <g transform="rotate(-8 310 285)">
+    <use href="#body" fill="url(#fabric)" stroke="#181915" stroke-width="2"/>
+    <use href="#body" fill="url(#knit)"/>
+    <path d="M180 257c6-30 11-61 4-88 21 41 19 86 10 139l-1 164-12-1a6 6 0 0 1-5-6Z" fill="url(#fold)"/>
+    <path d="M431 177c-9 48 0 98 3 148l-6 146 10-1a6 6 0 0 0 5-6l-4-207c-5-34-8-59-8-80Z" fill="#0d0f0b" opacity=".24"/>
+    <path d="M248 88q63 26 123 0c-2 23-25 44-61 44s-59-21-62-44Z" fill="#131411"/>
+    <path d="M248 88q6 40 62 43 53-2 61-43" fill="none" stroke="#363732" stroke-width="11"/>
+    <path d="M246 92q9 44 64 44 53-2 63-45M67 205l64 72 45-31m268 0 46 31 63-73M178 457q127 15 262-1" fill="none" stroke="#77786e" stroke-opacity=".43" stroke-width="1.5" stroke-dasharray="2.5 2.4"/>
+    <path d="m293 227 10 7-10 7m17 2h16" fill="none" stroke="#d4e99d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="310" y="269" fill="#efeee8" font-family="monospace" font-size="17" font-weight="700" letter-spacing=".6" text-anchor="middle">WORKS ON MY MACHINE</text>
+  </g>
+</svg>

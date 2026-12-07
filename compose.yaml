@@ -1,0 +1,18 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    ports:
+      - "127.0.0.1:55432:5432"
+    environment:
+      POSTGRES_DB: pod_store
+      POSTGRES_USER: pod
+      POSTGRES_PASSWORD: pod_local
+    volumes:
+      - pod-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pod -d pod_store"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+volumes:
+  pod-data:
