@@ -6,7 +6,7 @@ function Disclosure({ label, children }: { label: string; children: ReactNode })
   return <details className="group border-b border-neutral-200">
     <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 py-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 [&::-webkit-details-marker]:hidden">
       {label}
-      <Plus aria-hidden="true" className="size-4 shrink-0 text-neutral-500 group-open:rotate-45" />
+      <Plus aria-hidden="true" className="size-4 shrink-0 text-neutral-500 transition-transform duration-200 group-open:rotate-45" />
     </summary>
     <div className="max-w-prose pb-4 text-sm leading-relaxed text-neutral-700">{children}</div>
   </details>;

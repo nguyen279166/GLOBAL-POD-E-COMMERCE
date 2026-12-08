@@ -33,6 +33,14 @@ npx playwright install chromium --only-shell
 npm run test:e2e
 ```
 
+## Storefront analytics
+
+Apply [`prisma/sql/add-storefront-analytics.sql`](prisma/sql/add-storefront-analytics.sql) to the target database **before** deploying this version, including if traffic collection remains off. The SQL adds an analytics table and a nullable live payment timestamp; it does not backfill historical orders. For a disposable local database, `npm run db:push` is enough instead.
+
+On Vercel, set `ANALYTICS_ENABLED=true` and keep the existing `ADMIN_SECRET_TOKEN`. Open `/admin/analytics` as `admin`. Choose **Exclude this browser** before previewing the storefront from each browser or device you use. Optionally set `ANALYTICS_EXCLUDED_IPS` to a comma-separated list of your public IPv4/IPv6 addresses in Vercel; changing IPs will need updated settings and a deployment. IPs are compared in memory, not saved to the analytics table. The browser setting also handles changing IPs without redeploying.
+
+For website traffic, add `?utm_source=tiktok` or `?utm_source=youtube` to the landing page. For Etsy traffic, set `ANALYTICS_ETSY_LISTING_URL` to the public `https://www.etsy.com/listing/...` URL, then share `/go/etsy?utm_source=tiktok` or `/go/etsy?utm_source=youtube` on the canonical website domain. The dashboard separates these redirects from website page views and live paid website orders. It does not count views on social platforms, unique visitors, or Etsy sales. Bot filtering is best-effort, and exclusions are not retroactive.
+
 ## Sync the Printify catalog to Neon
 
 Set `DATABASE_URL` to the target Neon PostgreSQL database (`sslmode=require`) and configure `PRINTIFY_API_TOKEN` and `PRINTIFY_SHOP_ID` in `.env`. The target database must already have the Prisma schema (`npm run db:push` for a new staging database).
@@ -65,4 +73,4 @@ To test Sandbox webhook delivery, deploy to a public HTTPS staging URL, register
 
 The Printify adapter uses the official `https://api.printify.com` REST host with the path and JSON in `PRINTIFY_PAYLOADS.md`. The app creates the Printify order but does not call a separate send-to-production endpoint. Verify the shop's approval settings before testing: **PayPal Sandbox does not make Printify orders synthetic**.
 
-This is not a live store: real provider E2E, a durable queue for post-payment work and email retries, multi-parcel tracking, tax/VAT handling and legal review are not included. The policy template includes worldwide estimates, while prototype checkout ships only to the countries in the form. Review those lists and the product claims before launch.
+The shipping policy shows the same country list that the checkout form and server validation use. The current checkout uses a flat USD shipping fee and does not calculate destination taxes or VAT. Verify provider coverage, landed costs and local consumer requirements by market before promoting website checkout. Automated tests use demo/fixture providers; a durable post-payment retry queue and multi-parcel tracking are not included.

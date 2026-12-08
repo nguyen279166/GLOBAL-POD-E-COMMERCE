@@ -24,6 +24,8 @@ const server = (url: string, fail: boolean) => ({
     PAYPAL_MODE: "sandbox",
     DEMO_POD_FAIL: String(fail),
     ADMIN_SECRET_TOKEN: "playwright-admin-password",
+    ANALYTICS_ENABLED: "true",
+    ANALYTICS_ETSY_LISTING_URL: "https://www.etsy.com/listing/4633629702",
   },
 });
 

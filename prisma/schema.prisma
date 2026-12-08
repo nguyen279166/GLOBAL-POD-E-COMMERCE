@@ -70,6 +70,7 @@ model Order {
   isDemo              Boolean           @default(false)
   paypalOrderId       String?           @unique
   paypalCaptureId     String?           @unique
+  livePaidAt          DateTime?
   paymentStatus       PaymentStatus     @default(PENDING)
   fulfillmentStatus   FulfillmentStatus @default(UNFULFILLED)
   podOrderId          String?           @unique
@@ -83,6 +84,7 @@ model Order {
   items               OrderItem[]
 
   @@index([createdAt])
+  @@index([livePaidAt])
 }
 
 model OrderItem {
@@ -96,6 +98,15 @@ model OrderItem {
   baseCostUsd  Decimal       @db.Decimal(10, 2)
 
   @@index([orderId])
+}
+
+model TrafficDaily {
+  day    DateTime @db.Date
+  kind   String
+  source String
+  count  Int      @default(0)
+
+  @@id([day, kind, source])
 }
 
 model WebhookLog {

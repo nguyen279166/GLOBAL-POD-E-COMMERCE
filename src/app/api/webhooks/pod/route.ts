@@ -1,7 +1,7 @@
 import { after } from "next/server";
 import { z } from "zod";
 import { env } from "@/lib/env";
-import { eventEnvelope, errorJson } from "@/lib/http";
+import { boundedText, eventEnvelope, errorJson } from "@/lib/http";
 import { processWebhook } from "@/lib/webhooks";
 import { sendOrderEmail } from "@/services/email.service";
 import { shipmentSchema, verifyPrintifyWebhook } from "@/services/pod.service";
@@ -9,7 +9,8 @@ import { shipmentSchema, verifyPrintifyWebhook } from "@/services/pod.service";
 const schema = eventEnvelope.extend({ type: z.string().min(1).max(100) });
 
 export async function POST(request: Request) {
-  const raw = await request.text();
+  const raw = await boundedText(request, 131_072);
+  if (raw === null) return errorJson("Invalid or oversized webhook body.", 400);
   if (!verifyPrintifyWebhook(raw, request.headers.get("x-pfy-signature"))) return errorJson("Invalid webhook signature.", 401);
   let body;
   try { body = JSON.parse(raw); } catch { return errorJson("Invalid webhook JSON.", 400); }
@@ -20,7 +21,7 @@ export async function POST(request: Request) {
   if (shipment && (!shipment.success || String(shipment.data.resource.data.shop_id) !== env().PRINTIFY_SHOP_ID)) return errorJson("Invalid shipment or shop ID.", 400);
 
   try {
-    const orderId = await processWebhook("POD", id, type, body, async (tx) => {
+    const orderId = await processWebhook("POD", id, type, async (tx) => {
       if (!shipment?.success) return null;
       const { resource } = shipment.data;
       const order = await tx.order.findUnique({ where: { podOrderId: resource.id } });

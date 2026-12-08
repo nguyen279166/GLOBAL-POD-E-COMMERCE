@@ -1,16 +1,17 @@
 import { checkoutSchema } from "@/lib/checkout";
 import { db } from "@/lib/db";
 import { env, shouldSubmitToPrintify } from "@/lib/env";
-import { allowCheckout, errorJson, isLocalPayPalSandbox, requestJson } from "@/lib/http";
+import { allowCheckout, errorJson, isLocalPayPalSandbox, isStorefrontRequest, requestJson } from "@/lib/http";
 import { generateOrderNumber } from "@/lib/order-number";
 import { shippingCents, toCents, usd } from "@/lib/pricing";
 import { createPayPalOrder } from "@/services/paypal.service";
 
 export async function POST(request: Request) {
   if (!allowCheckout(request)) return errorJson("Demo checkout is local only.", 403);
+  if (!isStorefrontRequest(request)) return errorJson("Checkout must be opened from this store.", 403);
   const parsed = await requestJson(request, checkoutSchema);
   if (!parsed?.success) return errorJson(parsed?.error.issues[0]?.message ?? "Invalid checkout request.", 400);
-  const { items, customer, address } = parsed.data;
+  const { items, customer, address, acceptedTotalCents } = parsed.data;
   const config = env();
   const isDemo = config.COMMERCE_MODE === "demo";
   if (!isDemo && (!config.NEXT_PUBLIC_PAYPAL_CLIENT_ID || !config.PAYPAL_CLIENT_SECRET || (!config.PAYPAL_WEBHOOK_ID && !isLocalPayPalSandbox(request)) || (shouldSubmitToPrintify() && (!config.PRINTIFY_API_TOKEN || !config.PRINTIFY_SHOP_ID || !config.PRINTIFY_WEBHOOK_SECRET)))) return errorJson("Provider checkout is not configured.", 503);
@@ -28,6 +29,9 @@ export async function POST(request: Request) {
     });
     const subtotal = lines.reduce((sum, line) => sum + line.quantity * toCents(line.unitPriceUsd), 0);
     const shipping = shippingCents(subtotal);
+    if (subtotal + shipping !== acceptedTotalCents) {
+      return Response.json({ error: "Prices changed since you added items. Review the updated total and confirm your shipping address again before paying.", prices: lines.map(({ variantId, unitPriceUsd }) => ({ variantId, priceCents: toCents(unitPriceUsd) })) }, { status: 409, headers: { "Cache-Control": "no-store" } });
+    }
     const total = usd(subtotal + shipping);
     const orderNumber = generateOrderNumber();
     const order = await db().order.create({ data: {
@@ -38,7 +42,7 @@ export async function POST(request: Request) {
     try {
       const paypalOrderId = isDemo ? `DEMO-${order.id}` : await createPayPalOrder(orderNumber, total, { customer, address });
       await db().order.update({ where: { id: order.id }, data: { paypalOrderId } });
-      return Response.json({ paypalOrderId, orderNumber });
+      return Response.json({ paypalOrderId, orderNumber }, { headers: { "Cache-Control": "no-store" } });
     } catch (error) {
       await db().order.updateMany({ where: { id: order.id, paypalOrderId: null }, data: { paymentStatus: "FAILED" } });
       throw error;
