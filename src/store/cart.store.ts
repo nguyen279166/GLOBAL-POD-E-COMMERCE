@@ -9,6 +9,7 @@ type Cart = {
   items: CartItem[]; drawerOpen: boolean;
   addItem: (item: CartItem) => void; updateQuantity: (id: string, quantity: number) => void;
   removeItem: (id: string) => void; clear: () => void; setDrawerOpen: (open: boolean) => void;
+  updatePrices: (prices: { variantId: string; priceCents: number }[]) => void;
 };
 
 export const cartSubtotal = (items: CartItem[]) => items.reduce((sum, item) => sum + item.priceCents * item.quantity, 0);
@@ -26,6 +27,10 @@ export const useCart = create<Cart>()(persist((set) => ({
   }),
   updateQuantity: (id, quantity) => set(({ items }) => ({ items: items.map((item) => item.variantId === id ? { ...item, quantity: clamp(quantity) } : item) })),
   removeItem: (id) => set(({ items }) => ({ items: items.filter((item) => item.variantId !== id) })),
+  updatePrices: (prices) => set(({ items }) => {
+    const byId = new Map(prices.map(({ variantId, priceCents }) => [variantId, priceCents]));
+    return { items: items.map((item) => ({ ...item, priceCents: byId.get(item.variantId) ?? item.priceCents })) };
+  }),
   clear: () => set({ items: [], drawerOpen: false }),
   setDrawerOpen: (drawerOpen) => set({ drawerOpen }),
 }), { name: "stackwear-cart-v1", partialize: ({ items }) => ({ items }), skipHydration: true }));

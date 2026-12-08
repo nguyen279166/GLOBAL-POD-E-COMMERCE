@@ -24,13 +24,23 @@ export function ShippingForm({ details, busy, onConfirm, onEdit }: { details: Sh
     const values = new FormData(event.currentTarget);
     const value = (key: string) => String(values.get(key) ?? "");
     const result = shippingFormSchema.safeParse({ customer: { name: value("name"), email: value("email") }, address: { line1: value("line1"), line2: value("line2"), city: value("city"), state: value("state"), postalCode: value("postalCode"), countryCode: value("countryCode") } });
-    if (!result.success) { setErrors(Object.fromEntries(result.error.issues.map(({ path, message }) => [path.at(-1), message]))); return; }
+    if (!result.success) {
+      setErrors(Object.fromEntries(result.error.issues.map(({ path, message }) => [path.at(-1), message])));
+      const first = result.error.issues[0]?.path.at(-1);
+      if (typeof first === "string") (event.currentTarget.elements.namedItem(first) as HTMLInputElement | null)?.focus();
+      return;
+    }
     setErrors({});
     onConfirm(result.data);
   }
   return <form onSubmit={validate} noValidate className="space-y-4"><h2 className="text-xl font-bold">Shipping address</h2>
     <fieldset disabled={!!details || busy} className="grid gap-4 sm:grid-cols-2">
-      <div className="space-y-1.5 sm:col-span-2"><Label htmlFor="countryCode">Country</Label><select id="countryCode" name="countryCode" autoComplete="country" value={country} onChange={(event) => setCountry(event.target.value)} className="h-9 w-full border bg-white px-3 text-sm">{Object.entries(countries).map(([code, label]) => <option key={code} value={code}>{label}</option>)}</select></div>
+      <div className="space-y-1.5 sm:col-span-2">
+        <Label htmlFor="countryCode">Country</Label>
+        <select id="countryCode" name="countryCode" autoComplete="country" value={country} onChange={(event) => setCountry(event.target.value)} className="h-10 w-full border bg-white px-3 text-base sm:text-sm">
+          {Object.entries(countries).map(([code, label]) => <option key={code} value={code}>{label}</option>)}
+        </select>
+      </div>
       {fields.map((field) => {
         const { key, label, auto, max } = field;
         const optional = key === "line2" || (key === "state" && country !== "US");

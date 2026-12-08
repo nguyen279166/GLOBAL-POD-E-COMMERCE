@@ -20,7 +20,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
   const position = typeof page === "string" && /^\d{1,5}$/.test(page) ? Math.max(1, Number(page)) : 1;
   const [orders, count] = await Promise.all([db().order.findMany({ orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip: (position - 1) * pageSize, take: pageSize, include: { items: true } }), db().order.count()]);
   const podEnabled = env().COMMERCE_MODE === "demo" || shouldSubmitToPrintify();
-  return <main className="shell py-10"><Link className="text-sm underline" href="/">← Storefront</Link><h1 className="mt-4 text-4xl font-black tracking-tight">Orders</h1><p className="mt-2 text-sm text-neutral-700">{count} orders · Estimated margin = total less product base cost, before shipping and payment fees.</p>
+  return <main className="shell py-10"><Link className="text-sm underline" href="/">← Storefront</Link><Link className="ml-4 text-sm underline" href="/admin/analytics">Analytics</Link><h1 className="mt-4 text-4xl font-black tracking-tight">Orders</h1><p className="mt-2 text-sm text-neutral-700">{count} orders · Estimated margin = total less product base cost, before shipping and payment fees.</p>
     {retry && Object.hasOwn(notices, retry) && <p role="status" className="mt-4 border p-3">{notices[retry as keyof typeof notices]}</p>}
     <div className="mt-6 border"><Table><TableHeader><TableRow>{["Order", "Customer", "Payment", "Fulfillment", "Total", "Est. margin", "POD error / retry"].map((heading) => <TableHead key={heading}>{heading}</TableHead>)}</TableRow></TableHeader><TableBody>
       {orders.map((order) => {
@@ -28,7 +28,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
         const margin = total - order.items.reduce((sum, item) => sum + item.quantity * toCents(item.baseCostUsd), 0);
         const retryable = podEnabled && order.paymentStatus === "PAID" && !order.podOrderId && ["UNFULFILLED", "FAILED_SUBMISSION"].includes(order.fulfillmentStatus);
         return <TableRow key={order.id}><TableCell><Link className="font-mono text-xs underline" href={`/order/${order.orderNumber}`}>{order.orderNumber}</Link><p className="text-xs text-neutral-600">{order.createdAt.toISOString().slice(0, 10)} UTC {order.isDemo && "· Demo"}</p></TableCell>
-          <TableCell>{order.customerName}<p className="text-xs text-neutral-600">{order.customerEmail}</p></TableCell><TableCell><Badge variant="outline">{order.paymentStatus}</Badge></TableCell><TableCell><Badge variant="outline">{order.fulfillmentStatus}</Badge></TableCell>
+          <TableCell>{order.customerName}<p className="text-xs text-neutral-600">{order.customerEmail}</p></TableCell><TableCell><Badge variant="outline">{order.paymentStatus}</Badge></TableCell><TableCell><Badge variant="outline">{order.fulfillmentStatus === "SUBMITTED" ? (order.isDemo ? "Demo fulfillment submitted" : "Sent to Printify") : order.fulfillmentStatus}</Badge></TableCell>
           <TableCell>{formatCents(total)}</TableCell><TableCell>{order.paymentStatus === "PAID" ? formatCents(margin) : "—"}</TableCell>
           <TableCell className="min-w-52 whitespace-normal"><p className="max-w-64 break-words text-xs text-neutral-700">{order.podErrorMessage ?? "—"}</p>{retryable && <form action="/api/admin/retry-pod" method="post" className="mt-2"><input type="hidden" name="orderId" value={order.id} /><Button type="submit" size="sm" variant="outline">Retry POD Submission</Button></form>}</TableCell></TableRow>;
       })}

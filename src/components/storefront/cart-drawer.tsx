@@ -14,7 +14,7 @@ export function CartDrawer() {
   const count = cartCount(items);
   const subtotal = cartSubtotal(items);
   return <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
-    <SheetTrigger asChild><Button variant="ghost" aria-label={`Open cart, ${count} items`}><ShoppingBag aria-hidden="true" /><span>{count}</span></Button></SheetTrigger>
+    <SheetTrigger asChild><Button variant="ghost" aria-label={`Open cart, ${count} items`} className="gap-1.5"><ShoppingBag aria-hidden="true" /><span className={`inline-flex min-w-5 items-center justify-center px-1 font-mono text-xs tabular-nums transition-colors ${count > 0 ? "bg-neutral-950 text-white" : "text-neutral-600"}`}>{count}</span></Button></SheetTrigger>
     <SheetContent className="flex w-full flex-col gap-0 sm:max-w-md">
       <SheetHeader className="border-b"><SheetTitle>Your cart ({count})</SheetTitle><SheetDescription>Free standard shipping on orders of $50 or more.</SheetDescription></SheetHeader>
       <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4"><ShippingProgress subtotal={subtotal} />{count ? <div className="mt-3" onClick={(event) => { if ((event.target as Element).closest("a")) setDrawerOpen(false); }}><CartLines /></div> : <p className="py-8 text-sm text-neutral-600">Your cart is empty.</p>}</div>

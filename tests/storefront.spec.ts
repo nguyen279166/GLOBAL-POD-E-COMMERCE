@@ -19,8 +19,9 @@ test("mobile storefront: variant price, size chart, persisted cart, shipping tie
   await page.getByRole("link", { name: "Shop Drop 001" }).click();
   await expect(page).toHaveURL(/#collection$/);
   await expect(page.getByRole("heading", { name: "The Dev Collection" })).toBeInViewport();
-  await expect(page.getByRole("heading", { level: 3 })).toHaveCount(3);
-  await page.getByRole("link", { name: /Works on My Machine/ }).click();
+  const collection = page.locator("#collection");
+  await expect(collection.getByRole("heading", { level: 3 })).toHaveCount(3);
+  await collection.getByRole("link", { name: /Works on My Machine/ }).click();
   const details = page.locator("details").filter({ has: page.locator("summary", { hasText: "Details & Fit" }) });
   await expect(details.locator("p")).toBeHidden();
   await details.locator("summary").click();
@@ -58,10 +59,13 @@ test("mobile storefront: variant price, size chart, persisted cart, shipping tie
   await expect(page.getByText(customer.email, { exact: true })).toHaveCount(0);
   const orderNumber = page.url().split("/").at(-1)!;
   await expect.poll(async () => (await db.order.findUnique({ where: { orderNumber } }))?.fulfillmentStatus).toBe("SUBMITTED");
+  await page.reload();
+  await expect(page.getByText("Demo fulfillment submitted", { exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Track order", exact: true }).click();
   await page.getByLabel("Order number").fill(orderNumber);
   await page.getByRole("button", { name: "Look up order" }).click();
   await expect(page.getByRole("heading", { name: "Order status" })).toBeVisible();
+  await expect(page.getByText("Demo fulfillment submitted", { exact: true })).toBeVisible();
   for (const [href, heading] of [["shipping", "Shipping Policy"], ["refund", "Refund & Return Policy"], ["privacy", "Privacy Policy"], ["terms", "Terms of Service"]]) {
     await page.goto(`/policies/${href}`);
     await expect(page.getByRole("heading", { name: heading })).toBeVisible();
@@ -71,7 +75,7 @@ test("mobile storefront: variant price, size chart, persisted cart, shipping tie
 
 test("server owns pricing; duplicate capture is idempotent; only authorized admin can retry paid POD failures", async ({ request }) => {
   const variant = await db.productVariant.findUniqueOrThrow({ where: { sku: "WORKS-ON-MY-MACHINE-BLACK-S" } });
-  const created = await request.post(`${failOrigin}/api/checkout/create-order`, { data: { customer, address, items: [{ variantId: variant.id, quantity: 2, unitPriceUsd: 0.01 }] } });
+  const created = await request.post(`${failOrigin}/api/checkout/create-order`, { data: { customer, address, acceptedTotalCents: 5497, items: [{ variantId: variant.id, quantity: 2, unitPriceUsd: 0.01 }] } });
   expect(created.ok()).toBeTruthy();
   const { paypalOrderId, orderNumber } = await created.json();
   const capture = () => request.post(`${failOrigin}/api/checkout/capture-order`, { data: { paypalOrderId } });
@@ -94,6 +98,8 @@ test("server owns pricing; duplicate capture is idempotent; only authorized admi
   const recovered = await db.order.findUniqueOrThrow({ where: { id: order.id } });
   expect(recovered.fulfillmentStatus).toBe("SUBMITTED");
   expect(recovered.podErrorMessage).toBeNull();
+  const recoveredAdminPage = await request.get("/admin/orders", { headers: admin });
+  expect(await recoveredAdminPage.text()).toContain("Demo fulfillment submitted");
   expect((await request.post("/api/webhooks/pod", { data: { id: "test", type: "order:shipment:created" } })).status()).toBe(401);
   expect((await request.post("/api/webhooks/paypal", { data: { id: "test", event_type: "PAYMENT.CAPTURE.COMPLETED" } })).status()).toBe(401);
 });

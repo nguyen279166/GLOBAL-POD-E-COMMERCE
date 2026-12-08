@@ -1,19 +1,20 @@
 import { captureSchema } from "@/lib/checkout";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
-import { allowCheckout, errorJson, requestJson } from "@/lib/http";
+import { allowCheckout, errorJson, isStorefrontRequest, requestJson } from "@/lib/http";
 import { afterPayment, markPaid } from "@/lib/order-payment";
 import { capturePayPalOrder } from "@/services/paypal.service";
 
 export async function POST(request: Request) {
   if (!allowCheckout(request)) return errorJson("Demo checkout is local only.", 403);
+  if (!isStorefrontRequest(request)) return errorJson("Checkout must be opened from this store.", 403);
   const parsed = await requestJson(request, captureSchema);
   if (!parsed?.success) return errorJson("Invalid PayPal order ID.", 400);
   const { paypalOrderId } = parsed.data;
   const isDemo = env().COMMERCE_MODE === "demo";
   const order = await db().order.findUnique({ where: { paypalOrderId } });
   if (!order || order.isDemo !== isDemo) return errorJson("Order not found.", 404);
-  const success = () => Response.json({ success: true, orderNumber: order.orderNumber });
+  const success = () => Response.json({ success: true, orderNumber: order.orderNumber }, { headers: { "Cache-Control": "no-store" } });
   if (order.paymentStatus === "PAID") return success();
   if (order.paymentStatus !== "PENDING") return errorJson("Order cannot be captured.", 409);
 
