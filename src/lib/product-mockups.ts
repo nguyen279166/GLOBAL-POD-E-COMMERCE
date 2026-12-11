@@ -2,6 +2,14 @@ export const mockupVariantId = (image: string) => image.match(/^https:\/\/images
 
 type MockupVariant = { color: string; inStock: boolean; providerVariantId: number };
 
+export function initialProductVariant<T extends MockupVariant>(variants: readonly T[], cover?: string): T | undefined {
+  const coverId = mockupVariantId(cover ?? "");
+  const coverColor = variants.find(({ providerVariantId }) => String(providerVariantId) === coverId)?.color;
+  return variants.find((variant) => variant.inStock && variant.color === coverColor)
+    ?? variants.find((variant) => variant.inStock)
+    ?? variants[0];
+}
+
 export function prioritizeBackCover(images: string[], variants: MockupVariant[], color?: string) {
   if (!color || !variants.some((variant) => variant.color === color && variant.inStock)) return images;
   const variantIds = new Set(variants.filter((variant) => variant.color === color).map(({ providerVariantId }) => String(providerVariantId)));

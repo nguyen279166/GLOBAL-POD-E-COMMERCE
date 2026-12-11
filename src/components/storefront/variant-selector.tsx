@@ -6,7 +6,7 @@ import { ChevronLeft, ChevronRight, Ruler, ShoppingBag, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ProductImage } from "./product-image";
 import { formatCents, MAX_CART_LINES, MAX_QUANTITY } from "@/lib/pricing";
-import { mockupVariantId } from "@/lib/product-mockups";
+import { initialProductVariant, mockupVariantId } from "@/lib/product-mockups";
 import { useCart } from "@/store/cart.store";
 
 export type DisplayVariant = { id: string; size: string; color: string; colorHex: string; priceCents: number; inStock: boolean; providerVariantId: number };
@@ -14,9 +14,7 @@ export type SizeRow = { size: string; width: number; length: number };
 const order = ["S", "M", "L", "XL", "2XL", "3XL"];
 
 export function VariantSelector({ slug, title, editorial, images, variants, chart, children }: { slug: string; title: string; editorial?: { name: string; type: string; intro: string }; images: string[]; variants: DisplayVariant[]; chart: SizeRow[]; children: ReactNode }) {
-  const coverVariantId = mockupVariantId(images[0] ?? "");
-  const coverColor = variants.find(({ providerVariantId }) => String(providerVariantId) === coverVariantId)?.color;
-  const initial = variants.find((variant) => variant.inStock && variant.color === coverColor) ?? variants.find((variant) => variant.inStock) ?? variants[0];
+  const initial = initialProductVariant(variants, images[0]);
   const [color, setColor] = useState(initial?.color ?? "");
   const [size, setSize] = useState(initial?.size ?? "");
   const [photoIndex, setPhotoIndex] = useState<number>();

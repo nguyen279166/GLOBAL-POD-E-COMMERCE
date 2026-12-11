@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { z } from "zod";
 import { ProductCard } from "@/components/storefront/product-card";
 import { ProductDetails } from "@/components/storefront/product-details";
@@ -8,13 +9,16 @@ import { VariantSelector } from "@/components/storefront/variant-selector";
 import { db } from "@/lib/db";
 import { etsyListingUrl } from "@/lib/analytics";
 import { env } from "@/lib/env";
-import { formatCents, FREE_SHIPPING_CENTS, STANDARD_SHIPPING_CENTS, toCents } from "@/lib/pricing";
+import { formatCents, FREE_SHIPPING_CENTS, STANDARD_SHIPPING_CENTS, toCents, usd } from "@/lib/pricing";
 import { productEditorial } from "@/lib/product-editorial";
-import { cardPreviewImages, prioritizeBackCover } from "@/lib/product-mockups";
+import { cardPreviewImages, initialProductVariant, prioritizeBackCover } from "@/lib/product-mockups";
+import { productSocialImage, socialMetadata, storefrontName, storefrontOrigin } from "@/lib/storefront-seo";
 
 const sizeChart = z.array(z.object({ size: z.string(), width: z.number(), length: z.number() }));
 
-async function loadProduct(slug: string) {
+type Props = { params: Promise<{ slug: string }> };
+
+const loadProduct = cache(async (slug: string) => {
   const product = await db().product.findUnique({
     where: { slug, isActive: true },
     include: { variants: { orderBy: [{ color: "asc" }, { priceUsd: "asc" }, { sku: "asc" }] } },
@@ -24,53 +28,44 @@ async function loadProduct(slug: string) {
     ? product.variants.filter(({ sku }) => sku.startsWith("PRINTIFY-"))
     : product.variants;
   if (!catalogVariants.length) return null;
-  return { product, catalogVariants };
-}
+  const editorial = Object.hasOwn(productEditorial, slug) ? productEditorial[slug] : undefined;
+  const images = prioritizeBackCover(product.images, catalogVariants, editorial?.coverColor);
+  return { product, catalogVariants, editorial, images, initial: initialProductVariant(catalogVariants, images[0]) };
+});
 
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const loaded = await loadProduct(slug);
   if (!loaded) return { title: "Product not found" };
-  const { product, catalogVariants } = loaded;
-  const editorial = Object.hasOwn(productEditorial, slug) ? productEditorial[slug] : undefined;
+  const { product, editorial, images, initial } = loaded;
   const displayName = editorial?.name ?? product.title;
-  const description = editorial?.intro
-    ? `${displayName} — ${editorial.intro} Printed to order by _STACKWEAR.`
-    : `${displayName}. Printed to order by _STACKWEAR.`;
-  const images = prioritizeBackCover(
-    product.images,
-    catalogVariants.map(({ color, inStock, providerVariantId }) => ({ color, inStock, providerVariantId })),
-    editorial?.coverColor,
-  );
-  const cover = images[0];
+  const title = editorial ? `${displayName} — Developer ${editorial.type}` : displayName;
+  const description = editorial
+    ? `${displayName} is a ${editorial.type.toLowerCase()} from ${storefrontName}. ${editorial.intro} Printed to order.`
+    : `${displayName}. Printed to order by ${storefrontName}.`;
+  const path = `/products/${product.slug}`;
   return {
-    title: displayName,
+    title,
     description,
-    openGraph: {
-      type: "website",
-      title: `${displayName} | _STACKWEAR`,
+    alternates: { canonical: path },
+    ...socialMetadata({
+      title: `${displayName} | ${storefrontName}`,
       description,
-      ...(cover ? { images: [{ url: cover, alt: displayName }] } : {}),
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: `${displayName} | _STACKWEAR`,
-      description,
-      ...(cover ? { images: [cover] } : {}),
-    },
+      url: path,
+      image: productSocialImage(slug, displayName, images[0]),
+      twitterTitle: initial?.inStock ? `${displayName} — ${formatCents(toCents(initial.priceUsd))}` : undefined,
+    }),
   };
 }
 
-export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function ProductPage({ params }: Props) {
   const { slug } = await params;
   const loaded = await loadProduct(slug);
   if (!loaded) notFound();
-  const { product, catalogVariants } = loaded;
+  const { product, catalogVariants, editorial, images, initial } = loaded;
   const variants = catalogVariants.map(({ id, color, colorHex, size, priceUsd, inStock, providerVariantId }) => ({
     id, color, colorHex, size, priceCents: toCents(priceUsd), inStock, providerVariantId,
   }));
-  const editorial = Object.hasOwn(productEditorial, slug) ? productEditorial[slug] : undefined;
-  const images = prioritizeBackCover(product.images, variants, editorial?.coverColor);
   const hasEtsyListing = slug === "vibe-coded-in-production-t-shirt-software-developer-typography" && Boolean(etsyListingUrl());
 
   const sellable = { inStock: true, ...(env().COMMERCE_MODE === "provider" ? { sku: { startsWith: "PRINTIFY-" } } : {}) };
@@ -87,28 +82,22 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     },
   });
 
-  const inStockVariants = variants.filter((v) => v.inStock);
-  const prices = (inStockVariants.length ? inStockVariants : variants).map((v) => v.priceCents);
-  const lowPrice = (Math.min(...prices) / 100).toFixed(2);
-  const highPrice = (Math.max(...prices) / 100).toFixed(2);
   const displayName = editorial?.name ?? product.title;
-  const appUrl = env().NEXT_PUBLIC_APP_URL;
-  const productUrl = new URL(`/products/${slug}`, appUrl).href;
+  const productUrl = new URL(`/products/${product.slug}`, storefrontOrigin).href;
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Product",
     name: displayName,
     description: editorial?.intro ?? product.description,
-    image: images.slice(0, 4).map((src) => new URL(src, appUrl).href),
-    brand: { "@type": "Brand", name: "_STACKWEAR" },
-    offers: {
-      "@type": "AggregateOffer",
+    image: images.slice(0, 4).map((src) => new URL(src, storefrontOrigin).href),
+    brand: { "@type": "Brand", name: storefrontName },
+    offers: initial && {
+      "@type": "Offer",
       url: productUrl,
       priceCurrency: "USD",
-      lowPrice,
-      highPrice,
-      offerCount: variants.length,
-      availability: inStockVariants.length ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+      price: usd(toCents(initial.priceUsd)),
+      itemCondition: "https://schema.org/NewCondition",
+      availability: initial.inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
     },
   };
 

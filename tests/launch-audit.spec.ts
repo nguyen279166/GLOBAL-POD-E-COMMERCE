@@ -112,27 +112,115 @@ test("product gallery arrows wrap and a color change resets the image", async ({
 });
 
 test("SEO metadata, robots, sitemap, and custom 404", async ({ page, request }) => {
+  const origin = "https://www.stackwearstudio.com";
+  const defaultCover = `${origin}/brand/og-cover.png`;
   const robots = await request.get("/robots.txt");
   expect(robots.status()).toBe(200);
   const robotsText = await robots.text();
   expect(robotsText).toContain("Disallow: /admin");
-  expect(robotsText).toContain("Sitemap:");
+  expect(robotsText).toContain(`Sitemap: ${origin}/sitemap.xml`);
 
   const sitemap = await request.get("/sitemap.xml");
   expect(sitemap.status()).toBe(200);
   const sitemapXml = await sitemap.text();
-  expect(sitemapXml).toContain("/products/works-on-my-machine");
-  expect(sitemapXml).toContain("/policies/shipping");
+  expect(sitemapXml).toContain(`${origin}/products/works-on-my-machine`);
+  expect(sitemapXml).toContain(`${origin}/policies/shipping`);
 
-  await page.goto("/products/works-on-my-machine");
+  await page.goto("/");
+  await expect(page).toHaveTitle("_STACKWEAR — Minimalist Developer Tees & Hoodies");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", origin);
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", defaultCover);
+  await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute("content", "summary_large_image");
+  const cover = await request.get("/brand/og-cover.png");
+  expect(cover.ok()).toBe(true);
+  expect(cover.headers()["content-type"]).toContain("image/png");
+
+  const policyDescriptions = new Set<string>();
+  for (const [slug, title, summary] of [
+    ["shipping", "Shipping Policy", "$4.99 standard shipping"],
+    ["refund", "Refund & Return Policy", "30-day quality guarantee"],
+    ["privacy", "Privacy Policy", "storefront analytics"],
+    ["terms", "Terms of Service", "USD pricing"],
+  ]) {
+    const path = `/policies/${slug}`;
+    await page.goto(path);
+    await expect(page).toHaveTitle(`${title} | _STACKWEAR`);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `${origin}${path}`);
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", defaultCover);
+    await expect(page.locator('meta[property="og:url"]')).toHaveAttribute("content", `${origin}${path}`);
+    const description = await page.locator('meta[name="description"]').getAttribute("content");
+    expect(description).toContain(summary);
+    policyDescriptions.add(description!);
+  }
+  expect(policyDescriptions.size).toBe(4);
+
+  const productPath = "/products/works-on-my-machine";
+  await page.goto(`${productPath}?utm_source=tiktok`);
   await expect(page).toHaveTitle(/Works on My Machine.*_STACKWEAR/);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `${origin}${productPath}`);
   const ogTitle = await page.locator('meta[property="og:title"]').getAttribute("content");
   expect(ogTitle).toContain("Works on My Machine");
   const jsonLd = await page.locator('script[type="application/ld+json"]').textContent();
-  expect(jsonLd).toContain('"@type":"Product"');
+  expect(JSON.parse(jsonLd!)).toMatchObject({
+    "@type": "Product",
+    name: "Works on My Machine",
+    image: expect.arrayContaining([`${origin}/products/works-on-my-machine-black.svg`]),
+    offers: { "@type": "Offer", url: `${origin}${productPath}`, priceCurrency: "USD", price: "24.99", availability: "https://schema.org/InStock" },
+  });
+  await expect(page.getByText("$24.99", { exact: true }).first()).toBeVisible();
+  const crawler = await request.get(productPath, { headers: { "User-Agent": "Twitterbot/1.0" } });
+  expect((await crawler.text()).split("</head>")[0]).toContain('name="twitter:card" content="summary_large_image"');
 
   const missing = await page.goto("/does-not-exist-at-all");
   expect(missing?.status()).toBe(404);
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
   await audit(page);
+});
+
+test("Drop 001 products serve unique social cards and show the current offer in HTML", async ({ request }) => {
+  const db = new PrismaClient();
+  const products = [
+    { slug: "no-deploys-on-fridays-hoodie", title: "No Deploys on Fridays", image: "no-deploys/4.webp", card: "no-deploys", price: "48.99" },
+    { slug: "i-test-in-production-funny-programmer-t-shirt", title: "I Test in Production", image: "todo/7.webp", card: "i-test-in-production", price: "29.99" },
+    { slug: "vibe-coded-in-production-t-shirt-software-developer-typography", title: "Vibe Coded in Production", image: "vibecode/1.webp", card: "vibe-coded", price: "24.99" },
+  ];
+  const created: string[] = [];
+  const origin = "https://www.stackwearstudio.com";
+  const headers = { "User-Agent": "Twitterbot/1.0" };
+  const productSchema = (html: string) => JSON.parse(html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)![1]);
+  try {
+    for (const { slug, title, image, card, price } of products) {
+      const mockup = `/products/printify/${image}`;
+      const product = await db.product.create({
+        data: {
+          slug, title, description: title, images: [mockup], sizeChartJson: [],
+          variants: { create: { sku: `SEO-TEST-${card}`, color: "Black", colorHex: "#171717", size: "S", priceUsd: price, baseCostUsd: "10.00", providerProductId: `seo-test-${card}`, providerVariantId: 1 } },
+        },
+      });
+      created.push(product.id);
+      const path = `/products/${slug}`;
+      const cover = `/brand/og-${card}.jpg`;
+      const response = await request.get(`${path}?utm_source=tiktok`, { headers });
+      expect(response.ok()).toBe(true);
+      const html = await response.text();
+      const head = html.split("</head>")[0];
+      expect(head).toContain(`rel="canonical" href="${origin}${path}"`);
+      expect(head).toContain(`property="og:image" content="${origin}${cover}"`);
+      expect(head).toContain(`name="twitter:image" content="${origin}${cover}"`);
+      expect(head).toContain(`name="twitter:title" content="${title} — $${price}"`);
+      expect(productSchema(html)).toMatchObject({ name: title, image: [`${origin}${mockup}`], offers: { price, availability: "https://schema.org/InStock" } });
+      const asset = await request.get(cover);
+      expect(asset.ok()).toBe(true);
+      expect(asset.headers()["content-type"]).toContain("image/jpeg");
+    }
+    const lastId = created.at(-1)!;
+    await db.productVariant.updateMany({ where: { productId: lastId }, data: { inStock: false } });
+    const soldOut = await request.get(`/products/${products.at(-1)!.slug}`, { headers });
+    expect(productSchema(await soldOut.text()).offers.availability).toBe("https://schema.org/OutOfStock");
+  } finally {
+    try {
+      await db.productVariant.deleteMany({ where: { productId: { in: created } } });
+      await db.product.deleteMany({ where: { id: { in: created } } });
+    } finally { await db.$disconnect(); }
+  }
 });
