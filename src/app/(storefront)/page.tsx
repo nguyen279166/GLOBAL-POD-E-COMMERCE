@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
@@ -11,6 +12,8 @@ import { productEditorial } from "@/lib/product-editorial";
 import { cardPreviewImages } from "@/lib/product-mockups";
 
 const FEATURED_SLUG = "vibe-coded-in-production-t-shirt-software-developer-typography";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default async function Home() {
   // Provider storefronts list the synced catalog, not seeded placeholder listings.

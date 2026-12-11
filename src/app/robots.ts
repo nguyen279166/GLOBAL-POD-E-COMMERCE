@@ -1,15 +1,7 @@
 import type { MetadataRoute } from "next";
-
-function siteOrigin() {
-  try {
-    return new URL(process.env.NEXT_PUBLIC_APP_URL || "https://www.stackwearstudio.com").origin;
-  } catch {
-    return "https://www.stackwearstudio.com";
-  }
-}
+import { storefrontOrigin } from "@/lib/storefront-seo";
 
 export default function robots(): MetadataRoute.Robots {
-  const origin = siteOrigin();
   return {
     rules: [
       {
@@ -18,6 +10,6 @@ export default function robots(): MetadataRoute.Robots {
         disallow: ["/admin", "/api", "/cart", "/checkout", "/order", "/go"],
       },
     ],
-    sitemap: `${origin}/sitemap.xml`,
+    sitemap: `${storefrontOrigin}/sitemap.xml`,
   };
 }
